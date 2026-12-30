@@ -1,0 +1,36 @@
+dialog {
+  width: min(450px, calc(100vw - 32px));
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  color: inherit;
+  box-shadow: 0 28px 80px #19183525;
+}
+dialog::backdrop, .scrim {
+  background: #19173155;
+}
+
+.dialog-inner {
+  padding: 24px;
+}
+
+.dialog-inner p {
+  font-size: 14px;
+  margin: 16px 0;
+}
+
+.dialog-inner .actions {
+  margin-top: 24px;
+}
+
+.list-choice {
+  border-top: 1px solid var(--border);
+  width: 100%;
+  justify-content: space-between;
+  text-align: left;
+  padding: 16px 6px;
+}
+.list-choice small {
+  display: block;
+  margin-top: 6px;
+}

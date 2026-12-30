@@ -1,0 +1,19 @@
+{
+  "name": "edmo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.13" },
+  "workspaces": ["frontend", "Backend"],
+  "scripts": {
+    "dev": "concurrently --kill-others-on-fail -n api,web \"npm run dev -w Backend\" \"npm run dev -w frontend\"",
+    "build": "npm run build -w frontend",
+    "start": "npm start -w Backend",
+    "test": "node --test tests/*.test.js",
+    "test:browser": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "concurrently": "^9.2.1"
+  }
+}

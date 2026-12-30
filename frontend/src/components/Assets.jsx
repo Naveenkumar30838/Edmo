@@ -1,0 +1,89 @@
+import { Check, CheckCircle2, Circle, CircleAlert, FileInput, Globe, RefreshCw, Save, ShieldCheck } from "lucide-react";
+import { checkAsset, FIELDS } from "../../../shared/checks.js";
+import { ChannelMark } from "./ChannelPlan.jsx";
+import "./Assets.css";
+
+const LABELS = { headline: "Headline", description: "Description", button: "Button text", consentLabel: "Consent label" };
+
+export function AssetMark({ id }) {
+  if (id === "landing") return <Globe className="asset-icon" />;
+  if (id === "form") return <FileInput className="asset-icon" />;
+  return <ChannelMark id={id} />;
+}
+
+export function CopyPreview({ asset, copy }) {
+  return (
+    <div className={"copy-preview " + asset.id}>
+      <small>{asset.id === "google" ? "Sponsored · " : ""}Connected University · example.edu</small>
+      <h3>{copy.headline}</h3>
+      {copy.description && <p>{copy.description}</p>}
+      {asset.id === "form" && <>
+        <input disabled placeholder="Full name" aria-label="Full name preview" />
+        <input disabled placeholder="Email address" aria-label="Email address preview" />
+        {copy.emailConsent && <label className="check-row"><input type="checkbox" disabled />{copy.consentLabel}</label>}
+      </>}
+      {copy.button && <span className="preview-button">{copy.button}</span>}
+    </div>
+  );
+}
+
+export default function Assets({ campaign, asset, onSelect, copy, setCopy, onAction, dirty, busy, onBack, onNext }) {
+  const { assets } = campaign;
+  const approved = assets.filter(item => item.approved).length;
+  const errors = checkAsset(asset.id, copy);
+  const valid = !Object.keys(errors).length;
+  const isApproved = asset.approved && !dirty;
+
+  function handleChange(e) {
+    const { name, value, checked, type } = e.target;
+    setCopy(prev => ({ ...prev, [name]: type === "checkbox" ? checked : value }));
+  }
+
+  return (
+    <div className="review-layout">
+      <aside className="card asset-list">
+        <div className="asset-progress"><strong>Assets</strong><span>{approved} of {assets.length} approved</span></div>
+        <progress value={approved} max={assets.length} />
+        {assets.map(item => (
+          <button key={item.id} className={asset.id === item.id ? "current" : ""} onClick={() => onSelect(item)} disabled={busy}>
+            <AssetMark id={item.id} /> {item.name}
+            {item.approved ? <CheckCircle2 aria-label="Approved" className="green" />
+              : Object.keys(checkAsset(item.id, item.copy)).length ? <CircleAlert aria-label="Needs changes" className="amber" /> : <Circle aria-label="Draft" />}
+          </button>
+        ))}
+        <button className="secondary" disabled={busy || dirty || approved !== assets.length} onClick={onNext}>Review launch</button>
+        <button className="plain" disabled={busy} onClick={onBack}>Back to channel plan</button>
+      </aside>
+
+      <section className="card editor">
+        <div className="section-title">
+          <AssetMark id={asset.id} /><h2>{asset.name}</h2>
+          <span className={"status " + (isApproved ? "good" : "")}>{isApproved ? "Approved" : dirty ? "Unsaved" : asset.source}</span>
+        </div>
+        {Object.entries(FIELDS[asset.id]).map(([name, limit]) => {
+          const Field = name === "description" || name === "consentLabel" ? "textarea" : "input";
+          return (
+            <label key={name}>
+              <span>{LABELS[name]} <small className={errors[name] ? "red" : ""}>{Array.from(copy[name]).length} / {limit}</small></span>
+              <Field name={name} disabled={busy} rows={asset.id === "landing" ? 5 : 3} value={copy[name]} onChange={handleChange} aria-invalid={!!errors[name]} />
+              {errors[name] && <span className="red">{errors[name]}</span>}
+            </label>
+          );
+        })}
+        {asset.id === "form" && <label className="check-row"><input type="checkbox" disabled={busy} name="emailConsent" checked={copy.emailConsent} onChange={handleChange} /> Include email consent checkbox</label>}
+        {valid ? <p className="checks green"><ShieldCheck /> Copy checks passed</p>
+          : <p className="notice" role="alert"><CircleAlert /> {errors.promise || errors.emailConsent || "Resolve the highlighted fields before approval."}</p>}
+        {dirty && asset.approved && <p className="muted">Saving this edit will reset approval for this asset.</p>}
+        <div className="actions">
+          <button className="secondary" disabled={busy} onClick={() => onAction("regenerate")}><RefreshCw /> Regenerate</button>
+          {dirty && <button className="secondary" disabled={busy} onClick={() => onAction("edit")}><Save /> Save edit</button>}
+          <button className="primary" disabled={busy || isApproved || !valid} onClick={() => onAction("approve")}>
+            <Check /> {busy ? "Saving…" : isApproved ? "Approved" : dirty ? "Save & approve" : "Approve asset"}
+          </button>
+        </div>
+        <h3 className="preview-heading">Preview</h3>
+        <CopyPreview asset={asset} copy={copy} />
+      </section>
+    </div>
+  );
+}

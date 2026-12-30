@@ -1,0 +1,184 @@
+.review-layout {
+  display: grid;
+  grid-template-columns: minmax(255px, 1fr) minmax(0, 2.3fr);
+  align-items: start;
+  gap: 24px;
+}
+.asset-list {
+  padding: 20px 14px 12px;
+}
+
+.asset-progress {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 6px;
+}
+
+.asset-progress span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.asset-list progress {
+  margin: 15px 0;
+}
+
+.asset-list button {
+  width: 100%;
+}
+
+.asset-list button:not(.secondary, .plain) {
+  min-height: 46px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  gap: 10px;
+  justify-content: flex-start;
+  color: var(--text);
+}
+.asset-list button:not(.secondary, .plain):hover {
+  background: var(--paper);
+}
+
+.asset-list button.current {
+  background: var(--tint);
+  color: var(--accent);
+}
+
+.asset-list button:not(.secondary, .plain) > svg:last-child {
+  margin-left: auto;
+  width: 16px;
+}
+
+.asset-icon {
+  width: 24px;
+  color: var(--accent);
+}
+
+.asset-list .secondary {
+  margin: 18px 0 6px;
+}
+
+.editor {
+  padding: 25px;
+}
+
+.editor .section-title {
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.editor > label, .editor > p, .editor .actions {
+  margin-top: 20px;
+}
+
+.editor label span {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.editor label small {
+  font-weight: 450;
+}
+
+.editor .actions > button:first-child {
+  margin-right: auto;
+}
+
+.preview-heading {
+  font-size: 14px;
+  margin: 26px 0 12px;
+}
+
+.copy-preview {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  background: #fafbfe;
+}
+
+.copy-preview h3 {
+  margin: 10px 0;
+}
+
+.copy-preview.google h3 {
+  color: #2256ba;
+  font-weight: 520;
+  font-size: 19px;
+}
+
+.copy-preview p {
+  font-size: 14px;
+  white-space: pre-wrap;
+}
+
+.copy-preview input, .copy-preview label, .preview-button {
+  margin-top: 12px;
+}
+
+.copy-preview label {
+  font-weight: 430;
+}
+
+.copy-preview input[type="checkbox"] {
+  margin-top: 0;
+}
+
+.preview-button {
+  display: inline-block;
+  color: white;
+  background: var(--accent);
+  border-radius: 7px;
+  padding: 9px 12px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+
+@media (max-width: 825px) {
+  .review-layout {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .asset-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    padding: 14px;
+  }
+
+  .asset-progress, .asset-list progress {
+    grid-column: 1 / -1;
+  }
+
+  .asset-list progress {
+    margin: 6px 0;
+  }
+
+  .asset-list button:not(.secondary, .plain) {
+    font-size: 12px;
+    padding: 6px;
+    gap: 5px;
+    min-height: 36px;
+    text-align: left;
+  }
+
+  .asset-list .secondary, .asset-list .plain {
+    margin: 0;
+    font-size: 12px;
+    padding: 0 4px;
+    gap: 5px;
+  }
+
+  .editor {
+    padding: 17px;
+  }
+
+  .editor .actions button {
+    font-size: 12px;
+    padding: 0 11px;
+  }
+
+}

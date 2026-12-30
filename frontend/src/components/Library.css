@@ -1,0 +1,39 @@
+.library, .main > .empty {
+  margin-top: 28px;
+}
+
+.library {
+  overflow: hidden;
+}
+
+.library button {
+  width: 100%;
+  padding: 20px 24px;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 14px;
+  text-align: left;
+}
+.library button + button {
+  border-top: 1px solid var(--border);
+}
+
+.library button:hover, .list-choice:hover:enabled {
+  background: #faf9ff;
+}
+
+.library button > svg {
+  color: var(--accent);
+}
+
+.library p {
+  font-weight: 430;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+.library button > div + div, .library .status {
+  margin-left: auto;
+  text-align: right;
+  flex-shrink: 0;
+}

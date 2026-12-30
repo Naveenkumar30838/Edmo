@@ -1,0 +1,47 @@
+.launch {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 28px;
+}
+
+.launch h3 {
+  margin: 24px 0 8px;
+}
+
+.launch .metrics {
+  margin-bottom: 26px;
+}
+
+.launch details {
+  border-bottom: 1px solid var(--border);
+}
+
+.launch summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 0;
+  cursor: pointer;
+  font-weight: 580;
+}
+.launch summary span:nth-child(2) {
+  margin-left: auto;
+  color: var(--muted);
+  font-weight: 480;
+}
+
+.launch summary > svg:last-child {
+  width: 15px;
+}
+
+.launch details[open] summary > svg:last-child {
+  transform: rotate(90deg);
+}
+
+.launch .copy-preview {
+  margin-bottom: 14px;
+}
+
+.launch .muted {
+  margin: 20px 0;
+}

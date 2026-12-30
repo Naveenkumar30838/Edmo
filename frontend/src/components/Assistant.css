@@ -1,0 +1,57 @@
+.assistant {
+  position: fixed;
+  z-index: 10;
+  bottom: 20px;
+  right: 20px;
+  padding: 20px;
+  width: min(355px, calc(100vw - 32px));
+  max-height: 75dvh;
+  overflow: auto;
+  box-shadow: 0 12px 65px #22244924;
+}
+.chat-log {
+  max-height: 27dvh;
+  overflow-y: auto;
+  margin: 15px 0;
+  font-size: 13px;
+}
+
+.chat-log p {
+  margin-bottom: 10px;
+}
+
+.chat-log .question {
+  background: var(--tint);
+  color: var(--accent);
+  padding: 8px 12px;
+  border-radius: 9px;
+}
+
+.suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.suggestions button {
+  border: 1px solid #ddd5fb;
+  border-radius: 9px;
+  padding: 7px 12px;
+  color: var(--accent);
+  font-size: 12px;
+  text-align: left;
+}
+
+.suggestions button:hover {
+  background: var(--tint);
+}
+
+.assistant form {
+  margin-top: 14px;
+  display: flex;
+  gap: 8px;
+}
+
+.assistant .primary {
+  padding: 0 12px;
+}

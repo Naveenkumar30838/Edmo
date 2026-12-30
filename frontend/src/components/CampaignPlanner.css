@@ -1,0 +1,127 @@
+.content {
+  margin-left: var(--sidebar);
+  min-width: 0;
+}
+
+.topbar {
+  background: white;
+  border-bottom: 1px solid var(--border);
+  gap: 12px;
+  padding: 0 clamp(24px, 3.2vw, 60px);
+  font-size: 13px;
+}
+.crumb, .simulation {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+}
+
+.crumb svg {
+  width: 14px;
+  color: #9fa6bb;
+}
+
+.simulation {
+  margin-left: auto;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.simulation svg {
+  width: 15px;
+}
+
+.assistant-button {
+  min-height: 35px;
+  padding: 0 13px;
+  margin-left: 8px;
+  background: #f6f3ff;
+  color: var(--accent);
+  border: 1px solid #e7defd;
+}
+.menu, .scrim {
+  display: none;
+}
+
+.main {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 34px clamp(24px, 3.2vw, 60px) 52px;
+}
+
+.page-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.page-heading p {
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.page-heading button {
+  flex-shrink: 0;
+}
+
+.page-heading button svg:last-child {
+  width: 15px;
+}
+
+.steps {
+  display: flex;
+  padding: 0;
+  list-style: none;
+  margin: 31px 0 27px;
+}
+.steps li {
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 540;
+  gap: 9px;
+  color: #71788f;
+}
+.steps li:not(:last-child) {
+  flex: 1;
+}
+
+.steps li:not(:last-child)::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #dcdfea;
+  margin: 0 20px 0 11px;
+}
+.steps li span {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid #dce0eb;
+  background: white;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 630;
+}
+.steps .active, .steps .complete {
+  color: var(--accent);
+  font-weight: 640;
+}
+
+.steps .active span, .steps .complete span {
+  background: var(--accent);
+  color: white;
+  border-color: var(--accent);
+}
+
+.steps .active span {
+  box-shadow: 0 0 0 4px #ece6fd;
+}
+
+.steps .complete::after {
+  background: #b9adf6 !important;
+}
