@@ -2,8 +2,6 @@
 
 A MERN app for the marketing team at **Connected University**, a fictional US university. Enter an event, compare channel budgets, review the copy and confirm a simulated launch. The app never buys ads, sends emails or collects student information.
 
-![Online MBA webinar brief](docs/event-brief.png)
-
 ## Run locally
 
 Use Node.js 24, npm and a running MongoDB server. From the folder containing this README, run these two commands.
@@ -102,7 +100,7 @@ npx playwright install chromium
 npm run test:browser
 ```
 
-The desktop test completes a campaign and verifies the advisor’s HTTP 403 response. The phone test checks the assistant’s confirmations. Playwright uses a separate `edmo_browser_test` database. The [CI workflow](.github/workflows/check.yml) starts MongoDB and runs both suites.
+The desktop test completes a campaign and verifies the advisor’s HTTP 403 response. The phone test checks the assistant’s confirmations. Playwright uses a separate `edmo_browser_test` database.
 
 ## Production build
 
