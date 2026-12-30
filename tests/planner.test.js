@@ -423,3 +423,13 @@ test("OpenRouter can draft copy but cannot approve a campaign or change its budg
   assert.equal(edited.source, "Edited");
   assert.equal(edited.model, undefined);
 });
+
+test("a universal admission promise cannot be approved through the API", async () => {
+  const client = browser();
+  await client.review();
+  const copy = { headline: "Online MBA", description: "Every applicant gets accepted." };
+  await client.change("/assets/google/edit", { copy });
+  const response = await client.change("/assets/google/approve", {}, 422);
+  assert.match(response.error, /promises/);
+  assert.equal(client.current().assets.find(asset => asset.id === "google").approved, false);
+});

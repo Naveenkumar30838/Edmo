@@ -15,6 +15,12 @@ test("marketing can fix copy and launch while the advisor is blocked", async ({ 
   await button("Approve plan").click();
 
   await expect(page.getByText("Generated offline from your event brief")).toBeVisible();
+  const description = page.locator("textarea[name=description]");
+  const initialDescription = await description.inputValue();
+  await description.fill("Everyone who registers gets a scholarship.");
+  await expect(button("Save & approve")).toBeDisabled();
+  await expect(page.getByText("Remove promises", { exact: false })).toBeVisible();
+  await description.fill(initialDescription);
   await page.locator("input[name=headline]").fill("Guaranteed admission");
   await expect(button("Save & approve")).toBeDisabled();
   await button("Save edit").click();

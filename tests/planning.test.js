@@ -172,3 +172,31 @@ test("every asset accepts its exact field limits and flags one extra character",
     }
   }
 });
+
+test("universal outcome promises are blocked even without the word guarantee", () => {
+  for (const description of [
+    "Every applicant gets accepted.",
+    "All applicants get in.",
+    "Everyone who registers gets a scholarship.",
+    "Each graduate receives a job offer.",
+    "Every student wins a full scholarship.",
+    "ALL candidates gain admission!",
+    "We accept all applicants.",
+    "Everyone who attends gets hired."
+  ]) {
+    assert.ok(checkAsset("google", { headline: "Online MBA", description }).promise, description);
+  }
+  assert.ok(checkAsset("google", { headline: "Every applicant", description: "gets accepted." }).promise);
+});
+
+test("ordinary event invitations and scholarship information still pass", () => {
+  for (const description of [
+    "All applicants get in touch with our admissions team.",
+    "Everyone gets in touch with the program coordinator.",
+    "Everyone who registers gets a link to the webinar.",
+    "Every student can apply for a scholarship.",
+    "Each applicant receives a guide to financial aid."
+  ]) {
+    assert.deepEqual(checkAsset("google", { headline: "Online MBA", description }), {}, description);
+  }
+});

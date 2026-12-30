@@ -78,8 +78,7 @@ export function promisesOutcome(text) {
   if (hasPromise && hasOutcome) return true;
 
   const directClaims = [
-    "we guarantee", "we promise", "guaranteed", "everyone gets in", "everyone is accepted",
-    "everyone is admitted", "all applicants are accepted", "a job is waiting for you",
+    "we guarantee", "we promise", "guaranteed", "a job is waiting for you",
     "youre admitted", "you are admitted", "youre accepted", "you are accepted",
     "get admitted", "get accepted", "get hired", "land a job", "double your salary",
     "secure your admission", "ensure admission", "admission is yours", "admission is secured",
@@ -87,6 +86,13 @@ export function promisesOutcome(text) {
     "we will get you a job", "well get you a job", "earn a six figure salary"
   ];
   if (directClaims.some(claim => sentence.includes(" " + claim + " "))) return true;
+
+  // A universal claim can promise a result without using the word "guarantee".
+  const group = /\b(everyone|everybody|anyone|(all|every|each) (applicants?|students?|graduates?|participants?|attendees?|registrants?|candidates?))\b/;
+  const admission = /\b(gets? in(?! touch)|gets? (accepted|admitted|hired)|(is|are) (accepted|admitted|hired)|gains? (admission|entry))\b/;
+  const award = /\b(gets?|receives?|wins?|secures?|lands?|earns?|is awarded|are awarded) (an? |the )?(full |paid |merit |tuition |job |admission ){0,2}(scholarships?|jobs?|offers?|internships?|placements?|financial aid|funding|admission|acceptance|promotions?|raises?|degrees?)\b/;
+  if (group.test(copy) && (admission.test(copy) || award.test(copy))) return true;
+  if (/\b(we|our university) (will )?(admit|accept|hire)s? (everyone|everybody|all applicants|every applicant)\b/.test(copy)) return true;
 
   // Catch direct future claims while allowing “you will meet the admissions team”.
   const subject = /\b(youll|you will|you are going to|everyone will|every applicant will|every graduate will|all applicants will|all students will)\b/;
