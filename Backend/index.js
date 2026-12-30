@@ -58,6 +58,10 @@ app.use((err, req, res, next) => {
 
 export default app;
 
+app.get("/", (req, res) => {
+  res.json({ message: "EDMO API is running" });
+});
+
 // Tests import the app and use their own database and port.
 if (process.argv[1] && import.meta.filename === process.argv[1]) {
   dotenv.config();
