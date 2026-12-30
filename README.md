@@ -90,7 +90,7 @@ Use the repository root for the frontend. On Render, set the Node service root t
 
 | Service | Commands | Environment |
 | --- | --- | --- |
-| Express on [Render](https://render.com/docs/web-services#port-binding) | Build with `npm install && npm run build` and start with `npm run start` | Set `HOST=0.0.0.0`, `MONGODB_URI` and `FRONTEND_URL` for the website. Render supplies `PORT`. |
+| Express on [Render](https://render.com/docs/web-services#port-binding) | Build with `npm run build` and start with `npm start` | Set `HOST=0.0.0.0`, `MONGODB_URI` and `FRONTEND_URL` for the website. Render supplies `PORT`. |
 | React on Netlify or Vercel | Build with `npm run build` and publish `frontend/dist` | Set `VITE_BASE_URL` to the API origin without `/api` before building. |
 
 Keep credentials on the backend. [Vite](https://vite.dev/guide/env-and-mode) includes client environment variables in the build.

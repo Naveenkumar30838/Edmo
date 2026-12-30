@@ -36,6 +36,12 @@ after(async () => {
   await mongoose.disconnect();
 });
 
+test("The API root returns a public status message without a session", async () => {
+  const response = await fetch(new URL("/", url));
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { message: "EDMO API is running" });
+});
+
 function browser() {
   let cookie = "";
   let campaign;
