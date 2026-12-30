@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { once } from "node:events";
 import { randomUUID } from "node:crypto";
 import mongoose from "mongoose";
-import app from "../Backend/app.js";
+import app from "../Backend/index.js";
 import { checkAsset, checkEventDate, promisesOutcome } from "../shared/checks.js";
 import { getTotals } from "../shared/plan.js";
 

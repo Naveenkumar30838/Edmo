@@ -41,7 +41,7 @@ Mongoose -> MongoDB
 | Where to look | What happens |
 | --- | --- |
 | [CampaignPlanner.jsx](frontend/src/components/CampaignPlanner.jsx) | The form and [chat](frontend/src/components/Assistant.jsx) share the same actions for saving, approving and launching. |
-| [Backend/app.js](Backend/app.js) and [Middleware](Backend/Middleware/requireMarketing.js) | Express checks the session, looks up the account and lets only Marketing reach the campaign routes. |
+| [Backend/index.js](Backend/index.js) and [Middleware](Backend/Middleware/requireMarketing.js) | Express checks the session, looks up the account and lets only Marketing reach the campaign routes. |
 | [recommendations.js](Backend/services/recommendations.js) | The event, audience and program determine the channel order, targeting and starting budgets. |
 | [shared/](shared/) | React previews estimates and copy errors. Express runs the same checks again on the saved data. |
 | [campaignRoutes.js](Backend/Routes/campaignRoutes.js) | Checks ownership and revision before an update. Saves the change and log entry together. |
@@ -86,11 +86,11 @@ I round down each channel’s estimate before adding them up. Audiences can over
 
 ### Hosting the app
 
-Build both services from the repository root so they can import `shared/`. Use HTTPS origins without trailing slashes. Leave both URL variables unset locally.
+Use the repository root for the frontend. On Render, set the Node service root to `Backend/` and include `shared/**` in the build filter along with `Backend/**` and the root package files. Use HTTPS origins without trailing slashes. Leave both URL variables unset locally.
 
 | Service | Commands | Environment |
 | --- | --- | --- |
-| Express on [Render](https://render.com/docs/web-services#port-binding) | Install with `npm ci` and start with `npm start` | Set `HOST=0.0.0.0`, `MONGODB_URI` and `FRONTEND_URL` for the website. Render supplies `PORT`. |
+| Express on [Render](https://render.com/docs/web-services#port-binding) | Build with `npm install && npm run build` and start with `npm run start` | Set `HOST=0.0.0.0`, `MONGODB_URI` and `FRONTEND_URL` for the website. Render supplies `PORT`. |
 | React on Netlify or Vercel | Build with `npm run build` and publish `frontend/dist` | Set `VITE_BASE_URL` to the API origin without `/api` before building. |
 
 Keep credentials on the backend. [Vite](https://vite.dev/guide/env-and-mode) includes client environment variables in the build.
