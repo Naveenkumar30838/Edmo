@@ -70,7 +70,7 @@ export default function ChannelPlan({ campaign, channels, setChannels, dirty, on
           onClick={() => handleChange(suggestion.id, "budget", suggestion.budget)}>
           Add {money(suggestion.increase)} to {suggestion.name} to meet goal
         </button>}
-        {gap > 0 && !suggestion && !issue && <p className="muted">Try shifting spend to a lower-cost channel or approve the shortfall.</p>}
+        {gap > 0 && !suggestion && !issue && <p className="muted">Try shifting spend to a lower-cost channel to close the gap.</p>}
         <dl className="stats">
           <div><dt>Channels</dt><dd>{selected.length} of {channels.length}</dd></div>
           <div><dt>Selected spend</dt><dd>{money(spend)}</dd></div>
@@ -79,9 +79,9 @@ export default function ChannelPlan({ campaign, channels, setChannels, dirty, on
         </dl>
         <p className="muted">Each estimate divides spend by a fictional cost per registration and rounds down. Audiences may overlap.</p>
         {issue && <p role="alert" className="notice"><CircleAlert /> {issue}</p>}
-        <button className="primary" disabled={busy || !!issue} onClick={() => onSave(true)}>
+        {onSave && <button className="primary" disabled={busy || !!issue} onClick={() => onSave(true)}>
           <Check /> {planLabel}
-        </button>
+        </button>}
         {dirty && <button className="secondary" disabled={busy} onClick={() => onSave(false)}><Save /> Save changes</button>}
         <button className="plain" onClick={onBack} disabled={busy}><Pencil /> Edit brief</button>
       </aside>

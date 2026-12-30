@@ -125,3 +125,11 @@
 .steps .complete::after {
   background: #b9adf6 !important;
 }
+
+.plan-preview .page-heading {
+  margin: 28px 0;
+}
+
+.plan-preview .section-title {
+  flex-wrap: wrap;
+}
