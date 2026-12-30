@@ -21,6 +21,10 @@ export default function ChannelPlan({ campaign, channels, setChannels, dirty, on
   if (gap > 0) goalMessage = gap + " short";
   if (gap < 0) goalMessage = Math.abs(gap) + " above target";
 
+  let planLabel = "Approve plan";
+  if (campaign.stage === "review" && !dirty) planLabel = "Review assets";
+  if (busy) planLabel = "Saving…";
+
   function handleChange(id, field, value) {
     setChannels(prev => prev.map(channel => channel.id === id ? { ...channel, [field]: value } : channel));
   }
@@ -76,7 +80,7 @@ export default function ChannelPlan({ campaign, channels, setChannels, dirty, on
         <p className="muted">Each estimate divides spend by a fictional cost per registration and rounds down. Audiences may overlap.</p>
         {issue && <p role="alert" className="notice"><CircleAlert /> {issue}</p>}
         <button className="primary" disabled={busy || !!issue} onClick={() => onSave(true)}>
-          <Check /> {busy ? "Saving…" : campaign.stage === "review" && !dirty ? "Review assets" : "Approve plan"}
+          <Check /> {planLabel}
         </button>
         {dirty && <button className="secondary" disabled={busy} onClick={() => onSave(false)}><Save /> Save changes</button>}
         <button className="plain" onClick={onBack} disabled={busy}><Pencil /> Edit brief</button>

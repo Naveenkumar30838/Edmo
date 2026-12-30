@@ -45,6 +45,7 @@
 }
 
 .preview-art {
+  width: 100%;
   aspect-ratio: 2.18;
   background: #b5a5f9 url("/campus.svg") center bottom / cover;
   padding: 17px;
@@ -212,12 +213,12 @@
   }
 
 }
-@media (min-width: 826px) and (max-height: 840px) {
-  .main {
+@media (min-width: 826px) and (max-height: 910px) {
+  .content .main {
     padding-top: 20px;
   }
 
-  .steps {
+  .main .steps {
     margin: 20px 0;
   }
 

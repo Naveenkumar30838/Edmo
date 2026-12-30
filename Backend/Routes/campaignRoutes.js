@@ -2,7 +2,7 @@ import express from "express";
 import mongoose from "mongoose";
 import Campaign from "../Model/Campaign.js";
 import { recommendChannels } from "../services/recommendations.js";
-import { generateCopy } from "../services/generator.js";
+import { generateDrafts } from "../services/generator.js";
 import { checkBrief, checkAsset, FIELDS } from "../../shared/checks.js";
 import { getTotals, planIssue } from "../../shared/plan.js";
 
@@ -126,16 +126,14 @@ router.post("/:id/approve", async (req, res) => {
     { id: "form", name: "Registration form" }
   ];
 
-  campaign.assets = await Promise.all(assets.map(async asset => {
-    const draft = await generateCopy(campaign.brief, asset.id, 0);
-    return {
-      id: asset.id,
-      name: asset.name,
-      copy: draft.copy,
-      source: draft.source,
-      version: 0,
-      approved: false
-    };
+  const ids = assets.map(asset => asset.id);
+  const drafts = await generateDrafts(campaign.brief, ids);
+  campaign.assets = assets.map(asset => ({
+    id: asset.id,
+    name: asset.name,
+    ...drafts[asset.id],
+    version: 0,
+    approved: false
   }));
   campaign.stage = "review";
   return saveCampaign(req, res, "Approved channel plan", `${selected.length} channels · $${spend}`);
@@ -171,6 +169,7 @@ router.post("/:id/assets/:assetId/edit", async (req, res) => {
   if (asset.id === "form") asset.copy.emailConsent = copy.emailConsent === true;
 
   asset.source = "Edited";
+  asset.model = undefined;
   asset.approved = false;
   return saveCampaign(req, res, "Edited asset", asset.name);
 });
@@ -178,11 +177,13 @@ router.post("/:id/assets/:assetId/edit", async (req, res) => {
 router.post("/:id/assets/:assetId/regenerate", async (req, res) => {
   const asset = req.asset;
   const nextVersion = asset.version + 1;
-  const draft = await generateCopy(req.campaign.brief, asset.id, nextVersion);
+  const drafts = await generateDrafts(req.campaign.brief, [asset.id], nextVersion);
+  const draft = drafts[asset.id];
 
   asset.copy = draft.copy;
   asset.version = nextVersion;
   asset.source = draft.source;
+  asset.model = draft.model;
   asset.approved = false;
   return saveCampaign(req, res, "Regenerated asset", asset.name);
 });

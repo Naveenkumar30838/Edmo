@@ -1,17 +1,19 @@
 # EDMO 360 Campaign Planner
 
-Connected University’s marketing team can turn an event brief into a paid campaign, review the ads and approve a simulated launch. The university and costs are fictional. No money changes hands and no messages go out.
+Connected University has $4,000 to promote an Online MBA webinar. Can the marketing team get 120 registrations without going over budget?
+
+The planner compares five paid channels, drafts the ads, landing page and registration form, and records who approved each asset. Connected University and the costs are fictional. Launch is a simulation. It spends no money and sends no messages.
 
 ## Run locally
 
-Start MongoDB on its default port. With Node.js 24 and npm installed, run these two commands from the project root.
+Start MongoDB on port 27017. With Node.js 24 and npm installed, run these commands from the project root.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open [the planner](http://127.0.0.1:5186). Vite forwards `/api` to Express on port 5000. The default database is `mongodb://127.0.0.1:27017/edmo_planner`. To change it, set `MONGODB_URI` in `Backend/.env` and restart the server. No model key is required.
+Open [the planner](http://127.0.0.1:5186). Vite forwards `/api` to Express on port 5000. The API uses `edmo_planner` locally. Set `MONGODB_URI` in `Backend/.env` to change databases.
 
 ## Try the example
 
@@ -21,7 +23,7 @@ Open [the planner](http://127.0.0.1:5186). Vite forwards `/api` to Express on po
 4. Approve every asset and confirm the simulated launch. Expand a channel under **What went live** to see its audience, estimate, final copy and reviewer. **Activity log** shows who changed what and when.
 5. Switch to Alex Reed, the Admissions advisor. The planner disappears and `GET /api/campaigns` returns HTTP 403. Switch back to resume the same workspace.
 
-For chat, start a new campaign and open **Ask planner**. Try “Plan a webinar for the Online MBA on Jan 14 with $4,000”. Check the suggested fields, then use the quick commands. Chat understands a small set of English commands offline. Each approval and launch needs a separate confirmation.
+For chat, start a new campaign, open **Ask planner** and enter “Plan a webinar for the Online MBA on Jan 14 with $4,000”. Review the suggested fields, then try “Generate channel plan”, “Set LinkedIn to $800” and “Approve plan”. During review, try “Set description to Meet the MBA team on Jan 14.” These commands work offline. Each approval and launch needs a separate confirmation.
 
 ## How it works
 
@@ -36,15 +38,30 @@ Node.js + Express
 Mongoose -> MongoDB
 ```
 
-A [session](Backend/Model/Session.js) holds a demo email, browser key, token and seven-day expiry. Switching accounts rotates the token. A [campaign](Backend/Model/Campaign.js) belongs to that workspace and stores the brief, channels, drafts, approvals, revision, activity log and launch receipt.
+| Where to look | What happens |
+| --- | --- |
+| [CampaignPlanner.jsx](frontend/src/components/CampaignPlanner.jsx) | The form and [chat](frontend/src/components/Assistant.jsx) share the same actions for saving, approving and launching. |
+| [Backend/app.js](Backend/app.js) and [Middleware](Backend/Middleware/requireMarketing.js) | Express checks the session, looks up the account and lets only Marketing reach the campaign routes. |
+| [recommendations.js](Backend/services/recommendations.js) | The event, audience and program determine the channel order, targeting and starting budgets. |
+| [shared/](shared/) | React previews estimates and copy errors. Express runs the same checks again on the saved data. |
+| [campaignRoutes.js](Backend/Routes/campaignRoutes.js) | Checks ownership and revision before an update. Saves the change and log entry together. |
+| [generator.js](Backend/services/generator.js) | Drafts the approved channels, page and form. Regeneration requests just the selected asset. |
 
-[Express](Backend/Routes/campaignRoutes.js) saves each change and its log entry together. A stale edit returns HTTP 409. Changing the plan clears the drafts. Editing a single asset only resets its approval. Launch rechecks every required asset and locks the campaign.
+### What gets saved
 
-[generateCopy](Backend/services/generator.js) uses local templates. Setting `LLM_ENDPOINT`, `LLM_MODEL` and `LLM_API_KEY` on the server enables an optional chat completions provider. If it times out or returns invalid copy, the app falls back to templates.
+A [session](Backend/Model/Session.js) stores the demo email, browser key, token and expiry. Switching roles rotates the token and keeps the same workspace. A [campaign](Backend/Model/Campaign.js) stores the brief, channels, budgets, costs, drafts, approvals, revision, activity log and launch receipt. A stale edit gets HTTP 409.
+
+Changing the brief or channel plan clears the drafts. Editing or regenerating one asset clears only its approval. You can save unfinished copy. Before launch, the server checks the event time, budget, selection, copy, consent and every approval again. A confirmed launch locks the campaign.
+
+### Try OpenRouter
+
+The template generator works offline. To use [OpenRouter](https://openrouter.ai/docs/guides/routing/routers/free-router), set `OPENROUTER_API_KEY` in `Backend/.env` or the backend host’s environment. The default model is `openrouter/free`. To choose another model, set `OPENROUTER_MODEL`. Restart the API and approve a new plan or regenerate an asset.
+
+One request covers all selected assets. Each accepted draft shows the model name. Missing or invalid drafts fall back to templates individually. A timeout uses templates for the whole request. The model cannot change budgets, approve copy or launch.
 
 ## Why the forecast changes
 
-The example starts with $4,000 for an Online MBA webinar, but lowering Google Search to $1,400 drops the estimate to 119 registrations, one short of the goal. Just $8 more closes the gap. Search costs $32 per registration, and that first $1,400 covers 43 registrations with $24 left over.
+Lowering Google Search to $1,400 drops the total to 119. At $32 per registration, $1,400 covers 43 registrations with $24 left over. Adding just $8 pays for the 44th and brings the plan back to 120 for $3,808.
 
 | Channel | Assumed cost per registration | Starting budget | Estimate |
 | --- | ---: | ---: | ---: |
@@ -64,21 +81,24 @@ I round down each channel’s estimate before adding them up. Audiences can over
 
 ## Tests and deployment
 
-Run `npm test` with MongoDB running locally. The API tests create a temporary database and remove it after the run. For the desktop and phone flows, run `npx playwright install chromium` once, then `npm run test:browser`. Playwright builds the frontend and starts it on a separate origin from Express.
+- `npm test` checks access, budgets, copy, consent, concurrent edits, persistence and launch. It uses a temporary local MongoDB database and simulated OpenRouter responses.
+- Run `npx playwright install chromium` once, then `npm run test:browser` for the desktop and phone flows. The tests run the frontend and API on separate origins.
 
 ### Hosting the app
 
-Use the repository root for both services. Each uses code from `shared/`. Leave `FRONTEND_URL` and `VITE_BASE_URL` unset for local development.
+Build both services from the repository root so they can import `shared/`. Use HTTPS origins without trailing slashes. Leave both URL variables unset locally.
 
-- **Backend**. Run `npm ci` to install and `npm start` to serve the API. Set `MONGODB_URI` and `FRONTEND_URL` to your hosted database URI and the exact HTTPS address of your frontend. On [Render](https://render.com/docs/web-services#port-binding), set `HOST=0.0.0.0` and use the port the service supplies.
-- **Frontend**. Set `VITE_BASE_URL` to the HTTPS address of the API, without `/api`. Run `npm run build` and publish `frontend/dist` on Netlify or Vercel. [Vite](https://vite.dev/guide/env-and-mode) includes this value in the build, so keep database credentials and model keys on the backend.
+| Service | Commands | Environment |
+| --- | --- | --- |
+| Express on [Render](https://render.com/docs/web-services#port-binding) | Install with `npm ci` and start with `npm start` | Set `HOST=0.0.0.0`, `MONGODB_URI` and `FRONTEND_URL` for the website. Render supplies `PORT`. |
+| React on Netlify or Vercel | Build with `npm run build` and publish `frontend/dist` | Set `VITE_BASE_URL` to the API origin without `/api` before building. |
 
-Use both addresses without a trailing slash. If you change hosts, update the URLs, restart the API and rebuild the frontend.
+Keep credentials on the backend. [Vite](https://vite.dev/guide/env-and-mode) includes client environment variables in the build.
 
 ## What I would build next
 
-I’d replace the demo account picker with staff sign-in, show the changes between draft versions and compare forecasts with actual registrations before adjusting channel costs.
+I’d compare registrations and attendance by channel after each event. That would let the team update the cost estimates and see which channels bring students to the event.
 
-## AI assistance
+## How I used AI
 
-I used OpenAI Codex to help write the React screens, Express routes, MongoDB models, tests and README, and to check both browser flows. HumanTone helped edit the forecast example. I used Humanize AI Text: Unicode to check this README for invisible characters.
+I used AI to understand the admissions workflow, break down the approval rules and learn how the React screens, API and database fit together. It helped me write repetitive form and route code, implement parts of the planner, test edge cases like two tabs editing the same campaign and edit this README.

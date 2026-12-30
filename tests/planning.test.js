@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { readEvent, channelChange } from "../frontend/src/utils/chat.js";
 import { suggestIncrease, EVENT_TYPES, getTotals } from "../shared/plan.js";
 import { recommendChannels } from "../Backend/services/recommendations.js";
-import { templateCopy } from "../Backend/services/generator.js";
-import { checkAsset } from "../shared/checks.js";
+import { generateDrafts, templateCopy } from "../Backend/services/generator.js";
+import { checkAsset, FIELDS } from "../shared/checks.js";
 
 test("assistant parses the sample command and rolls a past month into next year", () => {
   const event = readEvent("Plan a webinar for the Online MBA on Jan 14 with $4,000", new Date("2028-05-02"));
@@ -75,5 +75,100 @@ test("a campus visit and a webinar have different agendas and consistent email p
   assert.match(templateCopy({ ...brief, type: "Webinar" }, "landing").description, /live Q&A/);
   for (const version of [0, 1]) {
     assert.match(templateCopy(brief, "form", version).consentLabel, /this event/);
+  }
+});
+
+test("chat reads thousands consistently and leaves ambiguous budget edits alone", () => {
+  const channels = [{ id: "google" }, { id: "meta" }];
+  assert.equal(readEvent("Plan a webinar for Nursing with $1.5k").budget, 1500);
+  assert.equal(channelChange("Set Google to $1.5k", channels).budget, 1500);
+  assert.equal(channelChange("Set Meta to $1,040", channels).budget, 1040);
+  assert.equal(channelChange("Set Meta to $3.50", channels), null);
+  assert.equal(channelChange("Move $200 from Meta to Google", channels), null);
+  assert.equal(channelChange("Set Google to $1,20", channels), null);
+});
+
+const webinar = {
+  type: "Webinar", program: "Online MBA", title: "Inside the Online MBA", date: "2099-01-14",
+  time: "18:00", audience: "Working professionals", budget: 4000, goal: 120
+};
+
+test("offline drafts need no key or network request", async t => {
+  const request = t.mock.method(globalThis, "fetch", () => {
+    throw new Error("Unexpected network request");
+  });
+  const drafts = await generateDrafts(webinar, ["google", "landing", "form"], 0, {});
+  assert.equal(request.mock.callCount(), 0);
+  assert.equal(drafts.google.source, "Template");
+  assert.equal(drafts.form.copy.emailConsent, true);
+  assert.match(drafts.landing.copy.description, /Online MBA/);
+});
+
+test("one OpenRouter request can return a mix of valid, unsafe and missing drafts", async t => {
+  const google = { headline: "Online MBA Q&A", description: "Ask our team about evening classes." };
+  const content = JSON.stringify({
+    google,
+    meta: { headline: "Guaranteed admission", description: "Register today." },
+    form: { ...templateCopy(webinar, "form"), emailConsent: false },
+    linkedin: { headline: "Meet us", description: "Learn more.", approved: true }
+  });
+  const request = t.mock.method(globalThis, "fetch", async () => {
+    return Response.json({ model: "example/model", choices: [{ message: { content } }] });
+  });
+
+  const ids = ["google", "meta", "linkedin", "landing", "form"];
+  const drafts = await generateDrafts(webinar, ids, 0, { OPENROUTER_API_KEY: "test-only" });
+  assert.equal(request.mock.callCount(), 1);
+  const [url, options] = request.mock.calls[0].arguments;
+  assert.equal(url, "https://openrouter.ai/api/v1/chat/completions");
+  assert.equal(options.headers.Authorization, "Bearer test-only");
+  const body = JSON.parse(options.body);
+  assert.equal(body.model, "openrouter/free");
+  assert.equal(body.messages[0].role, "system");
+  assert.deepEqual(Object.keys(JSON.parse(body.messages[1].content).examples), ids);
+  assert.deepEqual(drafts.google, { copy: google, source: "OpenRouter", model: "example/model" });
+  for (const id of ["meta", "linkedin", "landing", "form"]) {
+    assert.equal(drafts[id].source, "Template fallback");
+    assert.deepEqual(drafts[id].copy, templateCopy(webinar, id));
+    assert.equal(drafts[id].approved, undefined);
+  }
+});
+
+test("regeneration requests only one asset and respects the selected model", async t => {
+  const request = t.mock.method(globalThis, "fetch", async () => {
+    return Response.json({ choices: [{ message: { content: "invalid JSON" } }] });
+  });
+  const env = { OPENROUTER_API_KEY: "test-only", OPENROUTER_MODEL: "example/model" };
+  const drafts = await generateDrafts(webinar, ["google"], 1, env);
+  const body = JSON.parse(request.mock.calls[0].arguments[1].body);
+  assert.equal(body.model, env.OPENROUTER_MODEL);
+  assert.deepEqual(Object.keys(JSON.parse(body.messages[1].content).examples), ["google"]);
+  assert.equal(drafts.google.source, "Template fallback");
+  assert.deepEqual(drafts.google.copy, templateCopy(webinar, "google", 1));
+});
+
+test("rate limits and timeouts still leave a reviewable campaign", async t => {
+  const env = { OPENROUTER_API_KEY: "test-only" };
+  const request = t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 429 }));
+  const first = await generateDrafts(webinar, ["google", "form"], 0, env);
+  assert.equal(first.google.source, "Template fallback");
+  assert.equal(first.form.copy.emailConsent, true);
+
+  request.mock.mockImplementation(async () => { throw new Error("Timeout"); });
+  const retry = await generateDrafts(webinar, ["google", "form"], 0, env);
+  assert.deepEqual(retry, first);
+});
+
+test("every asset accepts its exact field limits and flags one extra character", () => {
+  for (const [id, limits] of Object.entries(FIELDS)) {
+    const draft = templateCopy(webinar, id);
+    for (const [field, limit] of Object.entries(limits)) {
+      const start = field === "consentLabel" ? "I agree to receive emails about " : "";
+      const value = start.padEnd(limit, "a");
+      const copy = { ...draft, [field]: value };
+      assert.deepEqual(checkAsset(id, copy), {}, id + " " + field);
+      copy[field] += "a";
+      assert.ok(checkAsset(id, copy)[field], id + " " + field);
+    }
   }
 });

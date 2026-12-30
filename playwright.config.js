@@ -21,6 +21,7 @@ export default defineConfig({
         PORT: "4320",
         HOST: "127.0.0.1",
         FRONTEND_URL: frontendUrl,
+        OPENROUTER_API_KEY: "",
         MONGODB_URI: "mongodb://127.0.0.1:27017/edmo_browser_test"
       },
       url: apiUrl + "/api/session"

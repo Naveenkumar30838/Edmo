@@ -220,7 +220,7 @@ button:focus-visible, summary:focus-visible, input[type="checkbox"]:focus-visibl
 
 .toast {
   position: fixed;
-  bottom: 24px;
+  top: 10px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 11;

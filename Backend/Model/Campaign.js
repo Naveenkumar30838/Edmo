@@ -21,6 +21,7 @@ const assetSchema = new mongoose.Schema({
     emailConsent: Boolean
   },
   source: String,
+  model: String,
   version: Number,
   approved: Boolean
 }, { _id: false });

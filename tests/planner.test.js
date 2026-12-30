@@ -6,7 +6,6 @@ import mongoose from "mongoose";
 import app from "../Backend/app.js";
 import { checkAsset, checkEventDate, promisesOutcome } from "../shared/checks.js";
 import { getTotals } from "../shared/plan.js";
-import { generateCopy } from "../Backend/services/generator.js";
 
 const brief = {
   type: "Webinar", title: "Explore the Online MBA", program: "Online MBA",
@@ -26,7 +25,11 @@ async function startServer() {
   url = "http://127.0.0.1:" + server.address().port + "/api";
 }
 
-before(startServer);
+before(async () => {
+  // Never send a test campaign to a configured provider.
+  delete process.env.OPENROUTER_API_KEY;
+  await startServer();
+});
 after(async () => {
   server?.close();
   if (mongoose.connection.name === database) await mongoose.connection.dropDatabase();
@@ -262,17 +265,6 @@ test("confirmed launch is immutable, itemized and audited across an API restart"
   }
 });
 
-test("offline templates and invalid provider output both return usable copy", async t => {
-  const local = await generateCopy(brief, "google", 0, {});
-  assert.equal(local.source, "Template");
-  t.mock.method(globalThis, "fetch", async () => Response.json({ choices: [{ message: { content: "{}" } }] }));
-  const fallback = await generateCopy(brief, "google", 0, {
-    LLM_ENDPOINT: "https://example.edu/mock", LLM_MODEL: "test", LLM_API_KEY: "mock"
-  });
-  assert.equal(fallback.source, "Template fallback");
-  assert.deepEqual(fallback.copy, local.copy);
-});
-
 test("simultaneous approvals cannot create two approvals for one revision", async () => {
   const client = browser();
   const campaign = await client.create();
@@ -385,4 +377,49 @@ test("only the configured frontend can open a cross-site session", async t => {
     assert.match(cookie, /SameSite=None/);
     assert.match(cookie, /Partitioned/);
   }
+});
+
+test("OpenRouter can draft copy but cannot approve a campaign or change its budget", async t => {
+  const client = browser();
+  const plan = await client.create();
+  const request = globalThis.fetch;
+  let providerCalls = 0;
+  t.mock.method(globalThis, "fetch", async (endpoint, options) => {
+    if (endpoint.startsWith(url + "/")) return request(endpoint, options);
+    providerCalls++;
+    const content = JSON.stringify({
+      google: { headline: "Inside the Online MBA", description: "Join us for a live Q&A." },
+      form: { emailConsent: false },
+      approved: true,
+      budget: 1,
+      stage: "live"
+    });
+    return Response.json({ model: "example/model", choices: [{ message: { content } }] });
+  });
+  process.env.OPENROUTER_API_KEY = "test-only";
+  t.after(() => { delete process.env.OPENROUTER_API_KEY; });
+
+  await client.change("/approve");
+  const campaign = client.current();
+  const ad = campaign.assets.find(asset => asset.id === "google");
+  const form = campaign.assets.find(asset => asset.id === "form");
+  assert.equal(providerCalls, 1);
+  assert.equal(campaign.stage, "review");
+  assert.deepEqual(campaign.channels, plan.channels);
+  assert.ok(campaign.assets.every(asset => !asset.approved));
+  assert.equal(ad.source, "OpenRouter");
+  assert.equal(ad.model, "example/model");
+  assert.equal(form.source, "Template fallback");
+  assert.equal(form.copy.emailConsent, true);
+  await client.change("/launch", { confirm: true }, 409);
+
+  await client.change("/assets/google/approve");
+  await client.change("/assets/google/regenerate");
+  const regenerated = client.current().assets.find(asset => asset.id === "google");
+  assert.equal(regenerated.approved, false);
+  assert.equal(regenerated.source, "OpenRouter");
+  await client.change("/assets/google/edit", { copy: { ...ad.copy, headline: "Meet our faculty" } });
+  const edited = client.current().assets.find(asset => asset.id === "google");
+  assert.equal(edited.source, "Edited");
+  assert.equal(edited.model, undefined);
 });

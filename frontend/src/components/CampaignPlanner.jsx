@@ -12,7 +12,7 @@ import Launch from "./Launch.jsx";
 import Library from "./Library.jsx";
 import Assistant from "./Assistant.jsx";
 import PlannerDialogs from "./PlannerDialogs.jsx";
-import { getTotals, money, planIssue } from "../../../shared/plan.js";
+import { eventDate, eventTime, getTotals, money, planIssue } from "../../../shared/plan.js";
 import { checkAsset, checkBrief } from "../../../shared/checks.js";
 import "./CampaignPlanner.css";
 
@@ -257,6 +257,16 @@ export default function CampaignPlanner({ user, onSwitch }) {
   }
 
   // ASSET REVIEW
+  function handleChatEdit(action, text) {
+    if (action === "approve" || action === "regenerate") {
+      handleAsset(action, true);
+      return;
+    }
+
+    setCopy(prev => ({ ...prev, [action]: text }));
+    setError("");
+  }
+
   function handleAsset(action, fromChat = false) {
     if (busy) return;
     if (action === "approve") {
@@ -391,7 +401,7 @@ export default function CampaignPlanner({ user, onSwitch }) {
             <div>
               <h1>{title}</h1>
               {page === "brief" && <p>Tell us about your event to get a tailored campaign plan.</p>}
-              {step > 0 && step < 4 && <p>{campaign.brief.title} · {campaign.brief.program}</p>}
+              {step > 0 && step < 4 && <p>{campaign.brief.title} · {eventDate(campaign.brief.date)} · {eventTime(campaign.brief.time)}</p>}
             </div>
             {page === "brief" && !campaign && (
               <button className="secondary" onClick={() => setModal("examples")}>
@@ -466,7 +476,7 @@ export default function CampaignPlanner({ user, onSwitch }) {
           onApprove={() => handlePlan(true, true)}
           asset={asset}
           ready={ready}
-          onEdit={(action, text) => action === "headline" ? setCopy({ ...copy, headline: text }) : handleAsset(action, true)}
+          onEdit={handleChatEdit}
           onReview={() => showPage("launch")}
           onLaunch={handleLaunch}
         />

@@ -14,6 +14,7 @@ test("marketing can fix copy and launch while the advisor is blocked", async ({ 
   await button("Add $8 to Google Search to meet goal").click();
   await button("Approve plan").click();
 
+  await expect(page.getByText("Generated offline from your event brief")).toBeVisible();
   await page.locator("input[name=headline]").fill("Guaranteed admission");
   await expect(button("Save & approve")).toBeDisabled();
   await button("Save edit").click();
@@ -86,6 +87,11 @@ test("phone assistant requires human confirmation at every approval and launch",
   await expect(page.getByText("Plan forecast")).toBeVisible();
   await chat.getByRole("button", { name: "Approve plan" }).click();
   await button("Confirm approval").click();
+
+  await chat.getByLabel("Message").fill("Set description to Meet the MBA team on Jan 14.");
+  await chat.getByLabel("Message").press("Enter");
+  await expect(page.locator("textarea[name=description]")).toHaveValue("Meet the MBA team on Jan 14.");
+  await expect(page.getByText("0 of 6 approved")).toBeVisible();
 
   for (let i = 0; i < 6; i++) {
     await expect(page.getByText(i + " of 6 approved")).toBeVisible();

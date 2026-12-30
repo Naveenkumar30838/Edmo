@@ -72,6 +72,13 @@
   margin-top: 20px;
 }
 
+.editor .draft-source {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
 .editor label span {
   display: flex;
   justify-content: space-between;

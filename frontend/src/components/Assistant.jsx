@@ -8,9 +8,11 @@ export default function Assistant({ page, onClose, busy, setBrief, channels, set
   const [messages, setMessages] = useState([]);
   const [text, setText] = useState("");
   const chatLog = useRef(null);
+
   useEffect(() => {
     chatLog.current.scrollTop = chatLog.current.scrollHeight;
   }, [messages, asset]);
+
   const suggestions = {
     brief: ["Plan a webinar for the Online MBA on Jan 14 with $4,000", "Generate channel plan"],
     plan: ["Set LinkedIn to $800", "Remove Meta", "Approve plan"],
@@ -22,6 +24,7 @@ export default function Assistant({ page, onClose, busy, setBrief, channels, set
     if (!message.trim() || busy) return;
     const input = message.toLowerCase().trim();
     let reply = "Use one of the suggestions below, or edit the fields in the planner.";
+
     if (page === "brief") {
       const event = readEvent(message);
       if (event) {
@@ -41,10 +44,17 @@ export default function Assistant({ page, onClose, busy, setBrief, channels, set
         reply = "Review the selected channels and confirm in the planner.";
       }
     } else if (page === "review") {
-      const headline = message.match(/^(?:set|change) (?:the )?headline to (.+)$/i)?.[1];
-      if (headline) {
-        onEdit("headline", headline);
-        reply = "Updated the headline in the editor. Check the preview and save or approve.";
+      const edit = message.trim().match(/^(?:set|change) (?:the )?(headline|description|button text|consent label) to (.+)$/i);
+      if (edit) {
+        const label = edit[1].toLowerCase();
+        const fields = { headline: "headline", description: "description", "button text": "button", "consent label": "consentLabel" };
+        const field = fields[label];
+        if (typeof asset.copy[field] === "string") {
+          onEdit(field, edit[2]);
+          reply = "I updated the " + label + ". Review the preview before saving.";
+        } else {
+          reply = asset.name + " has no " + label + ". Choose a field shown in the editor.";
+        }
       } else if (input.startsWith("regenerate")) {
         onEdit("regenerate");
         reply = "Requested a new draft for " + asset.name + ".";
@@ -64,6 +74,11 @@ export default function Assistant({ page, onClose, busy, setBrief, channels, set
     setText("");
   }
 
+  function handleSubmit(e) {
+    e.preventDefault();
+    handleMessage(text);
+  }
+
   return (
     <aside className="assistant card" aria-label="Planner assistant">
       <div className="section-title"><Sparkles /><h2>Planner assistant</h2><button className="icon-button" onClick={onClose} aria-label="Close assistant"><X /></button></div>
@@ -75,7 +90,7 @@ export default function Assistant({ page, onClose, busy, setBrief, channels, set
       <div className="suggestions">
         {suggestions[page]?.map(item => <button key={item} disabled={busy} onClick={() => handleMessage(item)}>{item}</button>)}
       </div>
-      <form onSubmit={e => { e.preventDefault(); handleMessage(text); }}>
+      <form onSubmit={handleSubmit}>
         <input placeholder="Type a command…" aria-label="Message" value={text} onChange={e => setText(e.target.value)} maxLength={400} />
         <button className="primary" disabled={busy || !text.trim()} aria-label="Send"><Send /></button>
       </form>

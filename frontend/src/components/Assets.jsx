@@ -27,6 +27,14 @@ export function CopyPreview({ asset, copy }) {
   );
 }
 
+function AssetStatus({ item }) {
+  if (item.approved) return <CheckCircle2 aria-label="Approved" className="green" />;
+
+  const errors = checkAsset(item.id, item.copy);
+  if (Object.keys(errors).length) return <CircleAlert aria-label="Needs changes" className="amber" />;
+  return <Circle aria-label="Draft" />;
+}
+
 export default function Assets({ campaign, asset, onSelect, copy, setCopy, onAction, dirty, busy, onBack, onNext }) {
   const assets = campaign.assets.map(item => {
     if (item.id === asset.id && dirty) return { ...item, copy, approved: false };
@@ -36,6 +44,16 @@ export default function Assets({ campaign, asset, onSelect, copy, setCopy, onAct
   const errors = checkAsset(asset.id, copy);
   const valid = !Object.keys(errors).length;
   const isApproved = asset.approved && !dirty;
+
+  let status = "Draft";
+  if (asset.source === "Edited") status = "Edited";
+  if (isApproved) status = "Approved";
+  if (dirty) status = "Unsaved";
+
+  let approvalLabel = "Approve asset";
+  if (dirty) approvalLabel = "Save & approve";
+  if (isApproved) approvalLabel = "Approved";
+  if (busy) approvalLabel = "Saving…";
 
   function handleChange(e) {
     const { name, value, checked, type } = e.target;
@@ -50,8 +68,7 @@ export default function Assets({ campaign, asset, onSelect, copy, setCopy, onAct
         {assets.map(item => (
           <button key={item.id} className={asset.id === item.id ? "current" : ""} onClick={() => onSelect(item)} disabled={busy}>
             <AssetMark id={item.id} /> {item.name}
-            {item.approved ? <CheckCircle2 aria-label="Approved" className="green" />
-              : Object.keys(checkAsset(item.id, item.copy)).length ? <CircleAlert aria-label="Needs changes" className="amber" /> : <Circle aria-label="Draft" />}
+            <AssetStatus item={item} />
           </button>
         ))}
         <button className="secondary" disabled={busy || dirty || approved !== assets.length} onClick={onNext}>Review launch</button>
@@ -61,8 +78,13 @@ export default function Assets({ campaign, asset, onSelect, copy, setCopy, onAct
       <section className="card editor">
         <div className="section-title">
           <AssetMark id={asset.id} /><h2>{asset.name}</h2>
-          <span className={"status " + (isApproved ? "good" : "")}>{isApproved ? "Approved" : dirty ? "Unsaved" : asset.source}</span>
+          <span className={"status " + (isApproved ? "good" : "")}>{status}</span>
         </div>
+        {asset.source === "OpenRouter" && <p className="draft-source">Generated with OpenRouter · {asset.model}</p>}
+        {asset.source === "Template" && <p className="draft-source">Generated offline from your event brief</p>}
+        {asset.source === "Template fallback" && (
+          <p className="draft-source">OpenRouter returned no usable copy for this asset. You can review the offline draft or regenerate it.</p>
+        )}
         {Object.entries(FIELDS[asset.id]).map(([name, limit]) => {
           const Field = name === "description" || name === "consentLabel" ? "textarea" : "input";
           return (
@@ -81,7 +103,7 @@ export default function Assets({ campaign, asset, onSelect, copy, setCopy, onAct
           <button className="secondary" disabled={busy} onClick={() => onAction("regenerate")}><RefreshCw /> Regenerate</button>
           {dirty && <button className="secondary" disabled={busy} onClick={() => onAction("edit")}><Save /> Save edit</button>}
           <button className="primary" disabled={busy || isApproved || !valid} onClick={() => onAction("approve")}>
-            <Check /> {busy ? "Saving…" : isApproved ? "Approved" : dirty ? "Save & approve" : "Approve asset"}
+            <Check /> {approvalLabel}
           </button>
         </div>
         <h3 className="preview-heading">Preview</h3>
