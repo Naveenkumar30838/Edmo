@@ -16,7 +16,7 @@ import { eventDate, eventTime, getTotals, money, planIssue } from "../../../shar
 import { checkAsset, checkBrief } from "../../../shared/checks.js";
 import "./CampaignPlanner.css";
 
-const BASE_URL = import.meta.env.VITE_BASE_URL || "";
+const BASE_URL = (import.meta.env.VITE_BASE_URL || "").trim().replace(/\/+$/, "");
 const STEPS = ["Event brief", "Channel plan", "Review assets", "Launch"];
 const TITLES = {
   brief: "New campaign",

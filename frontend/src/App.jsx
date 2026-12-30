@@ -4,7 +4,7 @@ import { LockKeyhole } from "lucide-react";
 import CampaignPlanner from "./components/CampaignPlanner.jsx";
 import PlannerDialogs from "./components/PlannerDialogs.jsx";
 
-const BASE_URL = import.meta.env.VITE_BASE_URL || "";
+const BASE_URL = (import.meta.env.VITE_BASE_URL || "").trim().replace(/\/+$/, "");
 
 export default function App() {
   const [user, setUser] = useState(null);
