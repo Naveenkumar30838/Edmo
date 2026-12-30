@@ -4,6 +4,8 @@ import { LockKeyhole } from "lucide-react";
 import CampaignPlanner from "./components/CampaignPlanner.jsx";
 import PlannerDialogs from "./components/PlannerDialogs.jsx";
 
+const BASE_URL = import.meta.env.VITE_BASE_URL || "";
+
 export default function App() {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -13,7 +15,7 @@ export default function App() {
   useEffect(() => {
     async function loadSession() {
       try {
-        const res = await axios.get("/api/session", { withCredentials: true });
+        const res = await axios.get(BASE_URL + "/api/session", { withCredentials: true });
         setUser(res.data.user);
       } catch (err) {
         if (err.response?.status === 401) {
@@ -40,7 +42,7 @@ export default function App() {
     try {
       setLoading(true);
       setError("");
-      const res = await axios.post("/api/session", { email }, { withCredentials: true });
+      const res = await axios.post(BASE_URL + "/api/session", { email }, { withCredentials: true });
       setUser(res.data.user);
       setShowAccounts(false);
       if (res.data.user.role !== "Marketing") sessionStorage.removeItem("eventBrief");

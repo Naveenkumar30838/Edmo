@@ -4,7 +4,6 @@ import { once } from "node:events";
 import { randomUUID } from "node:crypto";
 import mongoose from "mongoose";
 import app from "../Backend/app.js";
-import { handler } from "../Backend/functions/api.mjs";
 import { checkAsset, checkEventDate, promisesOutcome } from "../shared/checks.js";
 import { getTotals } from "../shared/plan.js";
 import { generateCopy } from "../Backend/services/generator.js";
@@ -346,25 +345,44 @@ test("an invisible headline fails and an online format is not an admission promi
   assert.equal(promisesOutcome("Meet the admissions team for our 100% online degree."), false);
 });
 
-test("Netlify forwards session cookies and enforces the advisor restriction", async t => {
-  const original = process.env.MONGODB_URI;
+test("only the configured frontend can open a cross-site session", async t => {
+  const original = process.env.FRONTEND_URL;
+  process.env.FRONTEND_URL = "https://planner.example.edu";
   t.after(() => {
-    if (original === undefined) delete process.env.MONGODB_URI;
-    else process.env.MONGODB_URI = original;
+    if (original === undefined) delete process.env.FRONTEND_URL;
+    else process.env.FRONTEND_URL = original;
   });
 
-  delete process.env.MONGODB_URI;
-  assert.equal((await handler({}, {})).statusCode, 503);
-  process.env.MONGODB_URI = testUri;
-  const session = await handler({
-    httpMethod: "POST", path: "/api/session",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ email: "alex@example.edu" })
-  }, {});
-  assert.equal(session.statusCode, 200);
-  const cookies = session.multiValueHeaders["set-cookie"];
+  const headers = {
+    origin: "https://planner.example.edu",
+    "sec-fetch-site": "cross-site",
+    "content-type": "application/json"
+  };
+  const body = JSON.stringify({ email: "maya@example.edu" });
+  const denied = await fetch(url + "/session", {
+    method: "POST", headers: { ...headers, origin: "https://other.example.edu" }, body
+  });
+  assert.equal(denied.status, 403);
+  assert.equal(denied.headers.has("access-control-allow-origin"), false);
+  assert.equal(denied.headers.has("set-cookie"), false);
+
+  const preflight = await fetch(url + "/campaigns", {
+    method: "OPTIONS",
+    headers: { origin: headers.origin, "access-control-request-method": "PUT" }
+  });
+  assert.equal(preflight.status, 204);
+  assert.match(preflight.headers.get("access-control-allow-methods"), /PUT/);
+
+  const session = await fetch(url + "/session", { method: "POST", headers, body });
+  assert.equal(session.status, 200);
+  assert.equal(session.headers.get("access-control-allow-origin"), headers.origin);
+  assert.equal(session.headers.get("access-control-allow-credentials"), "true");
+  const cookies = session.headers.getSetCookie();
   assert.equal(cookies.length, 2);
-  const cookie = cookies.map(item => item.split(";")[0]).join("; ");
-  const result = await handler({ httpMethod: "GET", path: "/api/campaigns", headers: { cookie } }, {});
-  assert.equal(result.statusCode, 403);
+  for (const cookie of cookies) {
+    assert.match(cookie, /HttpOnly/);
+    assert.match(cookie, /Secure/);
+    assert.match(cookie, /SameSite=None/);
+    assert.match(cookie, /Partitioned/);
+  }
 });

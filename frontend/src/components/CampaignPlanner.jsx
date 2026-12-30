@@ -16,6 +16,7 @@ import { getTotals, money, planIssue } from "../../../shared/plan.js";
 import { checkAsset, checkBrief } from "../../../shared/checks.js";
 import "./CampaignPlanner.css";
 
+const BASE_URL = import.meta.env.VITE_BASE_URL || "";
 const STEPS = ["Event brief", "Channel plan", "Review assets", "Launch"];
 const TITLES = {
   brief: "New campaign",
@@ -54,7 +55,7 @@ export default function CampaignPlanner({ user, onSwitch }) {
   useEffect(() => {
     async function loadCampaigns() {
       try {
-        const res = await axios.get("/api/campaigns");
+        const res = await axios.get(BASE_URL + "/api/campaigns", { withCredentials: true });
         const campaignList = res.data.campaigns;
         setCampaigns(campaignList);
 
@@ -178,9 +179,13 @@ export default function CampaignPlanner({ user, onSwitch }) {
       setError("");
       let res;
       if (campaign) {
-        res = await axios.put(`/api/campaigns/${campaign.id}/brief`, { brief, revision: campaign.revision });
+        res = await axios.put(
+          `${BASE_URL}/api/campaigns/${campaign.id}/brief`,
+          { brief, revision: campaign.revision },
+          { withCredentials: true }
+        );
       } else {
-        res = await axios.post("/api/campaigns", { brief });
+        res = await axios.post(BASE_URL + "/api/campaigns", { brief }, { withCredentials: true });
       }
 
       sessionStorage.removeItem("eventBrief");
@@ -218,11 +223,15 @@ export default function CampaignPlanner({ user, onSwitch }) {
     try {
       setBusy(true);
       setError("");
-      const url = `/api/campaigns/${campaign.id}`;
+      const url = `${BASE_URL}/api/campaigns/${campaign.id}`;
       let saved = campaign;
       if (planChanged) {
         const choices = channels.map(({ id, budget, selected }) => ({ id, budget, selected }));
-        const res = await axios.put(url + "/plan", { channels: choices, revision: campaign.revision });
+        const res = await axios.put(
+          url + "/plan",
+          { channels: choices, revision: campaign.revision },
+          { withCredentials: true }
+        );
         saved = res.data.campaign;
         updateCampaign(saved);
         setChannels(saved.channels);
@@ -230,7 +239,11 @@ export default function CampaignPlanner({ user, onSwitch }) {
 
       // A saved edit has a new revision. Approve that exact version.
       if (approve) {
-        const res = await axios.post(url + "/approve", { revision: saved.revision });
+        const res = await axios.post(
+          url + "/approve",
+          { revision: saved.revision },
+          { withCredentials: true }
+        );
         saved = res.data.campaign;
         updateCampaign(saved);
       }
@@ -267,18 +280,26 @@ export default function CampaignPlanner({ user, onSwitch }) {
     try {
       setBusy(true);
       setError("");
-      const url = `/api/campaigns/${campaign.id}/assets/${asset.id}`;
+      const url = `${BASE_URL}/api/campaigns/${campaign.id}/assets/${asset.id}`;
       let saved = campaign;
 
       if (action === "edit" || (copyChanged && action === "approve")) {
-        const res = await axios.post(url + "/edit", { copy, revision: saved.revision });
+        const res = await axios.post(
+          url + "/edit",
+          { copy, revision: saved.revision },
+          { withCredentials: true }
+        );
         saved = res.data.campaign;
         updateCampaign(saved);
         selectAsset(saved.assets.find(item => item.id === asset.id));
       }
 
       if (action !== "edit") {
-        const res = await axios.post(url + "/" + action, { revision: saved.revision });
+        const res = await axios.post(
+          url + "/" + action,
+          { revision: saved.revision },
+          { withCredentials: true }
+        );
         saved = res.data.campaign;
         updateCampaign(saved);
       }
@@ -313,10 +334,10 @@ export default function CampaignPlanner({ user, onSwitch }) {
     try {
       setBusy(true);
       setError("");
-      const res = await axios.post(`/api/campaigns/${campaign.id}/launch`, {
+      const res = await axios.post(`${BASE_URL}/api/campaigns/${campaign.id}/launch`, {
         revision: campaign.revision,
         confirm: true
-      });
+      }, { withCredentials: true });
       updateCampaign(res.data.campaign);
       openCampaign(res.data.campaign);
     } catch (err) {

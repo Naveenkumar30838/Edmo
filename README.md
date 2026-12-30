@@ -64,9 +64,16 @@ I round down each channel’s estimate before adding them up. Audiences can over
 
 ## Tests and deployment
 
-Run `npm test` with local MongoDB running. The tests create and remove a separate database. For desktop and phone tests, run `npm run build`, `npx playwright install chromium` and `npm run test:browser`.
+Run `npm test` with MongoDB running locally. The API tests create a temporary database and remove it after the run. For the desktop and phone flows, run `npx playwright install chromium` once, then `npm run test:browser`. Playwright builds the frontend and starts it on a separate origin from Express.
 
-For [Netlify](https://docs.netlify.com/build/frameworks/framework-setup-guides/express/), use the repository root and set a hosted `MONGODB_URI` for Functions. [netlify.toml](netlify.toml) builds the React app and routes `/api` requests to Express. Keep credentials out of Git.
+### Hosting the app
+
+Use the repository root for both services. Each uses code from `shared/`. Leave `FRONTEND_URL` and `VITE_BASE_URL` unset for local development.
+
+- **Backend**. Run `npm ci` to install and `npm start` to serve the API. Set `MONGODB_URI` and `FRONTEND_URL` to your hosted database URI and the exact HTTPS address of your frontend. On [Render](https://render.com/docs/web-services#port-binding), set `HOST=0.0.0.0` and use the port the service supplies.
+- **Frontend**. Set `VITE_BASE_URL` to the HTTPS address of the API, without `/api`. Run `npm run build` and publish `frontend/dist` on Netlify or Vercel. [Vite](https://vite.dev/guide/env-and-mode) includes this value in the build, so keep database credentials and model keys on the backend.
+
+Use both addresses without a trailing slash. If you change hosts, update the URLs, restart the API and rebuild the frontend.
 
 ## What I would build next
 

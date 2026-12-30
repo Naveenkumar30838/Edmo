@@ -1,22 +1,32 @@
 import express from "express";
 import cookieParser from "cookie-parser";
-import { fileURLToPath } from "node:url";
+import cors from "cors";
 import sessionRoutes from "./Routes/sessionRoutes.js";
 import campaignRoutes from "./Routes/campaignRoutes.js";
 import { loadSession, requireMarketing } from "./Middleware/requireMarketing.js";
 
 const app = express();
+const allowFrontend = cors({ origin: true, credentials: true, methods: ["GET", "POST", "PUT"] });
+
 app.disable("x-powered-by");
+
+app.use("/api", (req, res, next) => {
+  res.set("Cache-Control", "private, no-store");
+  const origin = req.get("Origin");
+  const frontendUrl = process.env.FRONTEND_URL;
+
+  if (origin && origin === frontendUrl) return allowFrontend(req, res, next);
+  if ((frontendUrl && origin) || req.get("Sec-Fetch-Site") === "cross-site") {
+    return res.status(403).json({ error: "Use the planner website." });
+  }
+  next();
+});
+
 app.use(cookieParser());
 app.use(express.json({ limit: "32kb" }));
 
 app.use("/api", (req, res, next) => {
-  res.set("Cache-Control", "private, no-store");
   if (req.method === "GET") return next();
-
-  if (req.get("Sec-Fetch-Site") === "cross-site") {
-    return res.status(403).json({ error: "Use the planner website." });
-  }
   if (!req.is("application/json")) {
     return res.status(415).json({ error: "Send JSON." });
   }
@@ -29,9 +39,6 @@ app.use("/api", (req, res, next) => {
 app.use("/api/session", sessionRoutes);
 app.use("/api/campaigns", loadSession, requireMarketing, campaignRoutes);
 app.use("/api", (req, res) => res.status(404).json({ error: "Route not found." }));
-
-const frontend = fileURLToPath(new URL("../frontend/dist", import.meta.url));
-app.use(express.static(frontend));
 
 // Express 5 forwards errors from async handlers here.
 app.use((err, req, res, next) => {

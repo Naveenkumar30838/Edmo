@@ -8,9 +8,9 @@
   },
   "dependencies": {
     "cookie-parser": "^1.4.7",
+    "cors": "^2.8.6",
     "dotenv": "^18.0.10",
     "express": "^5.1.0",
-    "mongoose": "^9.0.0",
-    "serverless-http": "^4.0.0"
+    "mongoose": "^9.0.0"
   }
 }

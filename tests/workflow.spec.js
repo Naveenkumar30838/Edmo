@@ -3,7 +3,10 @@ import { test, expect } from "@playwright/test";
 test("marketing can fix copy and launch while the advisor is blocked", async ({ page }) => {
   const button = name => page.getByRole("button", { name, exact: true });
   await page.goto("/");
+  const planResponse = page.waitForResponse(res => res.url().endsWith("/api/campaigns") && res.request().method() === "POST");
   await button("Generate channel plan").click();
+  const campaignsUrl = (await planResponse).url();
+  expect(new URL(campaignsUrl).origin).not.toBe(new URL(page.url()).origin);
   await expect(page.getByText("105% of goal", { exact: false })).toBeVisible();
   await page.getByLabel("Google Search budget").fill("1900");
   await expect(button("Approve plan")).toBeDisabled();
@@ -59,8 +62,11 @@ test("marketing can fix copy and launch while the advisor is blocked", async ({ 
   await button("Switch demo account").click();
   await page.getByText("Alex Reed", { exact: false }).click();
   await expect(page.getByText("Marketing access required")).toBeVisible();
-  const denied = await page.request.get("/api/campaigns");
-  expect(denied.status()).toBe(403);
+  const status = await page.evaluate(async url => {
+    const response = await fetch(url, { credentials: "include" });
+    return response.status;
+  }, campaignsUrl);
+  expect(status).toBe(403);
   await page.getByRole("main").getByText("Switch demo account").click();
   await page.getByText("Maya Chen", { exact: false }).click();
   await expect(page.getByText("Launch complete")).toBeVisible();
