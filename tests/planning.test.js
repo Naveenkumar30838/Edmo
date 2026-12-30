@@ -124,6 +124,7 @@ test("one OpenRouter request can return a mix of valid, unsafe and missing draft
   assert.equal(options.headers.Authorization, "Bearer test-only");
   const body = JSON.parse(options.body);
   assert.equal(body.model, "openrouter/free");
+  assert.equal(body.reasoning.effort, "none");
   assert.equal(body.messages[0].role, "system");
   assert.deepEqual(Object.keys(JSON.parse(body.messages[1].content).examples), ids);
   assert.deepEqual(drafts.google, { copy: google, source: "OpenRouter", model: "example/model" });

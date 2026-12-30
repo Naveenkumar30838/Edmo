@@ -57,7 +57,7 @@ Changing the brief or channel plan clears the drafts. Editing or regenerating on
 
 The template generator works offline. To use [OpenRouter](https://openrouter.ai/docs/guides/routing/routers/free-router), set `OPENROUTER_API_KEY` in `Backend/.env` or the backend host’s environment. The default model is `openrouter/free`. To choose another model, set `OPENROUTER_MODEL`. Restart the API and approve a new plan or regenerate an asset.
 
-One request covers all selected assets. Each accepted draft shows the model name. Missing or invalid drafts fall back to templates individually. A timeout uses templates for the whole request. The model cannot change budgets, approve copy or launch.
+One request covers all selected assets. Drafts are labeled **AI generated** or **Template based**. Missing or invalid drafts fall back to templates individually. A timeout uses templates for the whole request. The model cannot change budgets, approve copy or launch.
 
 ## Why the forecast changes
 

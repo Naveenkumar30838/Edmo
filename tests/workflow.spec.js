@@ -14,7 +14,7 @@ test("marketing can fix copy and launch while the advisor is blocked", async ({ 
   await button("Add $8 to Google Search to meet goal").click();
   await button("Approve plan").click();
 
-  await expect(page.getByText("Generated offline from your event brief")).toBeVisible();
+  await expect(page.getByText("Template based", { exact: true })).toBeVisible();
   const description = page.locator("textarea[name=description]");
   const initialDescription = await description.inputValue();
   await description.fill("Everyone who registers gets a scholarship.");

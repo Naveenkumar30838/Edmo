@@ -44,7 +44,10 @@ export default function Launch({ campaign, onLaunch, onBack, onNew, busy }) {
               </div>
             )}
             <CopyPreview asset={asset} copy={asset.copy} />
-            {asset.source === "OpenRouter" && <p className="approval-note">Generated with OpenRouter · {asset.model}</p>}
+            {asset.source === "OpenRouter" && <p className="approval-note">AI generated</p>}
+            {(asset.source === "Template" || asset.source === "Template fallback") && (
+              <p className="approval-note">Template based</p>
+            )}
             {approval && <p className="approval-note">Approved by {approval.user} on {new Date(approval.time).toLocaleString()}</p>}
           </details>
         );

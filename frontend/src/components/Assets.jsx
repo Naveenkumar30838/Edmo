@@ -80,10 +80,9 @@ export default function Assets({ campaign, asset, onSelect, copy, setCopy, onAct
           <AssetMark id={asset.id} /><h2>{asset.name}</h2>
           <span className={"status " + (isApproved ? "good" : "")}>{status}</span>
         </div>
-        {asset.source === "OpenRouter" && <p className="draft-source">Generated with OpenRouter · {asset.model}</p>}
-        {asset.source === "Template" && <p className="draft-source">Generated offline from your event brief</p>}
-        {asset.source === "Template fallback" && (
-          <p className="draft-source">OpenRouter returned no usable copy for this asset. You can review the offline draft or regenerate it.</p>
+        {asset.source === "OpenRouter" && <p className="draft-source">AI generated</p>}
+        {(asset.source === "Template" || asset.source === "Template fallback") && (
+          <p className="draft-source">Template based</p>
         )}
         {Object.entries(FIELDS[asset.id]).map(([name, limit]) => {
           const Field = name === "description" || name === "consentLabel" ? "textarea" : "input";
