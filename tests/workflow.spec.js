@@ -23,6 +23,11 @@ test("marketing can fix copy and launch while the advisor is blocked", async ({ 
   for (let i = 0; i < 6; i++) {
     await expect(page.getByText(i + " of 6 approved")).toBeVisible();
     if (i === 5) {
+      const consent = page.locator("textarea[name=consentLabel]");
+      const original = await consent.inputValue();
+      await consent.fill("I do not agree to receive emails.");
+      await expect(button("Save & approve")).toBeDisabled();
+      await consent.fill(original);
       await page.getByLabel("Include email consent checkbox").uncheck();
       await expect(button("Save & approve")).toBeDisabled();
       await page.getByLabel("Include email consent checkbox").check();
@@ -30,6 +35,13 @@ test("marketing can fix copy and launch while the advisor is blocked", async ({ 
     await button("Approve asset").click();
   }
 
+  await expect(page.getByText("Ready for launch")).toBeVisible();
+  await page.reload();
+  await button("Review assets").click();
+  await page.locator("input[name=headline]").fill("A different headline");
+  await expect(page.getByText("5 of 6 approved")).toBeVisible();
+  await expect(button("Review launch")).toBeDisabled();
+  await button("Save & approve").click();
   await button("Launch campaigns").click();
   await button("Cancel").click();
   await button("Launch campaigns").click();
@@ -37,6 +49,11 @@ test("marketing can fix copy and launch while the advisor is blocked", async ({ 
   await expect(page.getByText("Launch complete")).toBeVisible();
   await page.reload();
   await expect(page.getByText("What went live")).toBeVisible();
+  const google = page.locator("details").filter({ hasText: "Google Search" });
+  await google.locator("summary").click();
+  await expect(google).toContainText("44 estimated registrations at $32 each");
+  await expect(google).toContainText("Approved by maya@example.edu");
+  await expect(google).toContainText("A different headline");
   await button("Activity log").click();
   await expect(page.getByText("Launched simulation")).toBeVisible();
   await button("Switch demo account").click();
@@ -66,9 +83,17 @@ test("phone assistant requires human confirmation at every approval and launch",
 
   for (let i = 0; i < 6; i++) {
     await expect(page.getByText(i + " of 6 approved")).toBeVisible();
+    if (i === 0) {
+      await button("Approve this asset").click();
+      await button("Cancel").click();
+      await expect(page.getByText("0 of 6 approved")).toBeVisible();
+    }
     await button("Approve this asset").click();
     await button("Confirm approval").click();
   }
+  await chat.getByRole("button", { name: "Launch campaigns" }).click();
+  await button("Cancel").click();
+  await expect(page.getByText("Ready for launch")).toBeVisible();
   await chat.getByRole("button", { name: "Launch campaigns" }).click();
   await button("Confirm launch").click();
   await expect(page.getByText("What went live")).toBeVisible();

@@ -4,6 +4,7 @@ import { once } from "node:events";
 import { randomUUID } from "node:crypto";
 import mongoose from "mongoose";
 import app from "../Backend/app.js";
+import { handler } from "../Backend/functions/api.mjs";
 import { checkAsset, checkEventDate, promisesOutcome } from "../shared/checks.js";
 import { getTotals } from "../shared/plan.js";
 import { generateCopy } from "../Backend/services/generator.js";
@@ -324,4 +325,46 @@ test("a malformed brief cannot be coerced into a date by the database", async ()
   const client = browser();
   await client.login();
   await client.request("/campaigns", { brief: { ...brief, date: ["2099-01-14"] } }, "POST", 422);
+});
+
+test("a consent checkbox cannot be worded as a refusal or opt-out", async () => {
+  const client = browser();
+  const { assets } = await client.review();
+  const copy = assets.find(asset => asset.id === "form").copy;
+  for (const consentLabel of ["I do not agree to receive emails", "Don't send me email", "Yes, unsubscribe me from emails", "I may check my email"]) {
+    await client.change("/assets/form/edit", { copy: { ...copy, consentLabel } });
+    await client.change("/assets/form/approve", {}, 422);
+  }
+  await client.change("/assets/form/edit", { copy: { ...copy, consentLabel: "I consent to event e-mails." } });
+  await client.change("/assets/form/approve");
+});
+
+test("an invisible headline fails and an online format is not an admission promise", () => {
+  assert.ok(checkAsset("google", { headline: "\u200B\u2060", description: "Join the webinar" }).headline);
+  assert.equal(promisesOutcome("We en\u200Bsure admission"), true);
+  assert.equal(promisesOutcome("Everyone will be accepted"), true);
+  assert.equal(promisesOutcome("Meet the admissions team for our 100% online degree."), false);
+});
+
+test("Netlify forwards session cookies and enforces the advisor restriction", async t => {
+  const original = process.env.MONGODB_URI;
+  t.after(() => {
+    if (original === undefined) delete process.env.MONGODB_URI;
+    else process.env.MONGODB_URI = original;
+  });
+
+  delete process.env.MONGODB_URI;
+  assert.equal((await handler({}, {})).statusCode, 503);
+  process.env.MONGODB_URI = testUri;
+  const session = await handler({
+    httpMethod: "POST", path: "/api/session",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email: "alex@example.edu" })
+  }, {});
+  assert.equal(session.statusCode, 200);
+  const cookies = session.multiValueHeaders["set-cookie"];
+  assert.equal(cookies.length, 2);
+  const cookie = cookies.map(item => item.split(";")[0]).join("; ");
+  const result = await handler({ httpMethod: "GET", path: "/api/campaigns", headers: { cookie } }, {});
+  assert.equal(result.statusCode, 403);
 });

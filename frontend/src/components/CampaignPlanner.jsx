@@ -118,11 +118,14 @@ export default function CampaignPlanner({ user, onSwitch }) {
     setCampaign(item);
     setBrief(item.brief);
     setChannels(item.channels);
+    setAsset(null);
+    setCopy(null);
     if (item.assets.length) {
       const pending = item.assets.find(draft => !draft.approved);
       selectAsset(pending || item.assets[0]);
     }
-    showPage(item.stage);
+    const allApproved = item.stage === "review" && item.assets.every(draft => draft.approved);
+    showPage(allApproved ? "launch" : item.stage);
   }
 
   function updateCampaign(saved) {

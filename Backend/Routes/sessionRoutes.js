@@ -41,7 +41,7 @@ router.post("/", async (req, res) => {
     session = await Session.create({ email: user.email, token, browserKey: randomUUID(), expiresAt });
   }
 
-  const options = { httpOnly: true, sameSite: "lax", secure: req.secure, maxAge: WEEK_MS };
+  const options = { httpOnly: true, sameSite: "lax", secure: req.secure || process.env.NETLIFY === "true", maxAge: WEEK_MS };
   res.cookie("session", token, { ...options, path: "/api" });
   res.cookie("demo", session.browserKey, { ...options, path: "/api/session" });
   return res.json({ user });

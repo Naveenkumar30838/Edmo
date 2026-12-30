@@ -60,3 +60,20 @@ test("both template versions pass checks across event types and long program nam
     }
   }
 });
+
+test("undergraduate and professional events reach different audiences", () => {
+  const brief = { type: "Webinar", program: "Undergraduate Nursing", audience: "High school seniors", budget: 4000 };
+  const students = recommendChannels(brief);
+  const professionals = recommendChannels({ ...brief, program: "MBA", audience: "Working professionals" });
+  assert.equal(students[1].id, "meta");
+  assert.equal(professionals[1].id, "linkedin");
+});
+
+test("a campus visit and a webinar have different agendas and consistent email permissions", () => {
+  const brief = { program: "Nursing", title: "Meet the team", date: "2099-04-01", time: "12:00", type: "Campus tour" };
+  assert.match(templateCopy(brief, "landing").description, /Walk through/);
+  assert.match(templateCopy({ ...brief, type: "Webinar" }, "landing").description, /live Q&A/);
+  for (const version of [0, 1]) {
+    assert.match(templateCopy(brief, "form", version).consentLabel, /this event/);
+  }
+});

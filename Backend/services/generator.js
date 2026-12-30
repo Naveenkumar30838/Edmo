@@ -16,16 +16,23 @@ export function templateCopy(brief, id, version = 0) {
       button: alternate ? "Sign me up" : "Register now",
       emailConsent: true,
       consentLabel: alternate
-        ? "Yes, Connected University may email me about upcoming events."
+        ? "Yes, Connected University may email me about this event."
         : "I agree to receive email updates about this event from Connected University."
     };
   }
   if (id === "landing") {
+    const agenda = {
+      "Webinar": "Join the live Q&A and ask how classes fit around your week.",
+      "Open house": "Meet students, visit classrooms and talk to the admissions team in person.",
+      "Campus tour": "Walk through teaching spaces and see where students study between classes.",
+      "Workshop": "Work through a sample exercise with an instructor and ask for feedback.",
+      "Info session": "Compare course options and walk through the application timeline."
+    };
     return {
       headline: alternate ? "Explore " + program + " with us" : title,
       description: alternate
-        ? `What would studying ${program} look like for you? Join us on ${when} for our ${event} about classes, student support and the application process. Bring your questions.`
-        : `Join Connected University for our ${event} on ${when}. Meet the ${program} team, explore the curriculum and ask admissions staff about your next steps.`,
+        ? `What would studying ${program} look like for you? Find out at our ${event} on ${when}. ${agenda[type]}`
+        : `Meet the ${program} team at Connected University’s ${event} on ${when}. ${agenda[type]} Bring your questions about applying.`,
       button: alternate ? "Join the " + event : "Reserve my spot"
     };
   }

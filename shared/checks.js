@@ -30,11 +30,15 @@ export function checkEventDate(date, time) {
   return "Choose a valid date and time in Eastern time.";
 }
 
+function visibleText(value) {
+  return value.normalize("NFKC").replace(/[\p{Cf}\uFE00-\uFE0F]/gu, "").trim();
+}
+
 export function checkBrief(brief) {
   if (!brief || !EVENT_TYPES.includes(brief.type)) return "Choose the event type.";
   for (const [field, limit] of Object.entries({ program: 70, title: 100, audience: 180 })) {
     const value = brief[field];
-    if (typeof value !== "string" || !value.trim() || value.length > limit) {
+    if (typeof value !== "string" || !visibleText(value) || value.length > limit) {
       return `Enter a ${field} of up to ${limit} characters.`;
     }
   }
@@ -48,16 +52,17 @@ export function checkBrief(brief) {
 }
 
 export function promisesOutcome(text) {
-  const copy = text.normalize("NFKC").toLowerCase()
-    .replace(/[\u200B-\u200D\uFEFF]/g, "")
+  const copy = visibleText(text).toLowerCase()
     .replace(/[’']/g, "")
+    .replace(/\b100\s*(%|percent)\s+online\b/g, "online")
     .replace(/[^\p{L}\d%]+/gu, " ").trim();
 
   // A promise and an outcome can be in different fields or in either order.
   const promises = [
     "guarantee", "guarantees", "guaranteed", "guaranteeing", "promise", "promises",
     "promised", "assured", "assure", "certain", "automatic", "automatically",
-    "definitely", "100 percent", "100%", "100 %", "surefire", "locked in"
+    "definitely", "100 percent", "100%", "100 %", "surefire", "locked in",
+    "ensure", "ensures", "ensured", "sure thing", "assures", "assure you"
   ];
   const outcomes = [
     "admission", "admissions", "admitted", "acceptance", "accepted", "entry", "get in",
@@ -74,6 +79,7 @@ export function promisesOutcome(text) {
 
   const directClaims = [
     "we guarantee", "we promise", "guaranteed", "everyone gets in", "everyone is accepted",
+    "everyone is admitted", "all applicants are accepted", "a job is waiting for you",
     "youre admitted", "you are admitted", "youre accepted", "you are accepted",
     "get admitted", "get accepted", "get hired", "land a job", "double your salary",
     "secure your admission", "ensure admission", "admission is yours", "admission is secured",
@@ -83,9 +89,22 @@ export function promisesOutcome(text) {
   if (directClaims.some(claim => sentence.includes(" " + claim + " "))) return true;
 
   // Catch direct future claims while allowing “you will meet the admissions team”.
-  const subject = /\b(youll|you will|you are going to|every applicant will|every graduate will|all students will)\b/;
+  const subject = /\b(youll|you will|you are going to|everyone will|every applicant will|every graduate will|all applicants will|all students will)\b/;
   const result = /\b(accepted|admitted|get in|earn|graduate|succeed|hired|a job|a scholarship|a raise|a promotion|a salary|gain admission|get admission|receive admission)\b/;
   return subject.test(copy) && result.test(copy);
+}
+
+function hasEmailConsent(label) {
+  if (typeof label !== "string") return false;
+  const text = visibleText(label).toLowerCase()
+    .replace(/[’']/g, "")
+    .replace(/[^a-z]+/g, " ").trim();
+
+  if (!/\be ?mails?\b/.test(text)) return false;
+  if (/\b(no|not|never|dont|cannot|cant|decline|refuse|stop|unsubscribe|opt out|disagree|without)\b/.test(text)) {
+    return false;
+  }
+  return /\b(i agree|i allow|i consent|i opt in|may email me|send me|subscribe me|sign me up|i want to receive|yes please)\b/.test(text);
 }
 
 export function checkAsset(id, copy) {
@@ -94,7 +113,7 @@ export function checkAsset(id, copy) {
   for (const field of fields) {
     const value = copy[field];
     const limit = FIELDS[id][field];
-    if (typeof value !== "string" || !value.trim()) {
+    if (typeof value !== "string" || !visibleText(value)) {
       errors[field] = "This field is required.";
     } else if (Array.from(value).length > limit) {
       errors[field] = `Shorten this to ${limit} characters or fewer.`;
@@ -102,9 +121,7 @@ export function checkAsset(id, copy) {
   }
 
   if (id === "form") {
-    const label = copy.consentLabel;
-    const optIn = /\b(agree|allow|consent|opt in|may|send me|subscribe|sign me up|yes|want to receive)\b/i;
-    if (copy.emailConsent !== true || !/\be[- ]?mails?\b/i.test(label) || !optIn.test(label)) {
+    if (copy.emailConsent !== true || !hasEmailConsent(copy.consentLabel)) {
       errors.emailConsent = "Include a checkbox with an explicit opt-in, such as “I agree to receive emails.”";
     }
   }

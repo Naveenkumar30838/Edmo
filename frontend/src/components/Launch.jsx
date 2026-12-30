@@ -1,5 +1,5 @@
 import { Check, CheckCircle2, ChevronRight, Rocket } from "lucide-react";
-import { eventDate, eventTime, getTotals, money } from "../../../shared/plan.js";
+import { estimate, eventDate, eventTime, getTotals, money } from "../../../shared/plan.js";
 import { AssetMark, CopyPreview } from "./Assets.jsx";
 import "./Launch.css";
 
@@ -7,6 +7,7 @@ export default function Launch({ campaign, onLaunch, onBack, onNew, busy }) {
   const { brief, stage, assets, launch } = campaign;
   const { selected, spend, registrations } = getTotals(campaign.channels);
   const live = stage === "live";
+  const shortfall = brief.goal - registrations;
 
   return (
     <section className="card launch">
@@ -22,9 +23,13 @@ export default function Launch({ campaign, onLaunch, onBack, onNew, busy }) {
         <div><span>Spend</span><strong>{money(spend)}</strong></div>
         <div><span>Estimated registrations</span><strong>{registrations} / {brief.goal}</strong></div>
       </div>
+      {shortfall > 0 && (
+        <p className="notice">The forecast falls short of the goal by {shortfall}. {live ? "" : "You can still revise the channel plan before launch."}</p>
+      )}
       <h3>{live ? "What went live" : "Included in this launch"}</h3>
       {assets.map(asset => {
         const channel = selected.find(item => item.id === asset.id);
+        const approval = campaign.history.find(entry => entry.action === "Approved asset" && entry.detail === asset.name);
         return (
           <details key={asset.id}>
             <summary>
@@ -32,7 +37,14 @@ export default function Launch({ campaign, onLaunch, onBack, onNew, busy }) {
               <span>{channel ? money(channel.budget) : "Shared"}</span>
               <Check size={17} className="green" /><ChevronRight />
             </summary>
+            {channel && (
+              <div className="channel-details">
+                <p>{channel.audience}</p>
+                <p>{estimate(channel)} estimated registrations at {money(channel.cpr)} each</p>
+              </div>
+            )}
             <CopyPreview asset={asset} copy={asset.copy} />
+            {approval && <p className="approval-note">Approved by {approval.user} on {new Date(approval.time).toLocaleString()}</p>}
           </details>
         );
       })}

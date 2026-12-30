@@ -28,7 +28,10 @@ export function CopyPreview({ asset, copy }) {
 }
 
 export default function Assets({ campaign, asset, onSelect, copy, setCopy, onAction, dirty, busy, onBack, onNext }) {
-  const { assets } = campaign;
+  const assets = campaign.assets.map(item => {
+    if (item.id === asset.id && dirty) return { ...item, copy, approved: false };
+    return item;
+  });
   const approved = assets.filter(item => item.approved).length;
   const errors = checkAsset(asset.id, copy);
   const valid = !Object.keys(errors).length;

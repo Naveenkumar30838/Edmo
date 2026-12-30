@@ -45,3 +45,15 @@
 .launch .muted {
   margin: 20px 0;
 }
+
+.launch .channel-details,
+.launch .approval-note {
+  margin: 0 0 16px;
+  color: var(--muted);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.launch .channel-details p {
+  margin: 4px 0;
+}
